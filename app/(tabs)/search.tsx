@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Search as SearchIcon, SlidersHorizontal, X } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RestaurantCard } from '@/components/RestaurantCard';
 import { EmptyState } from '@/components/EmptyState';
@@ -16,6 +16,13 @@ export default function SearchScreen() {
   const [query, setQuery] = useState('');
   const [activeCuisine, setActiveCuisine] = useState<string | null>(params.cuisine ?? null);
   const [sortBy, setSortBy] = useState<'recommended' | 'rating' | 'delivery'>('recommended');
+
+  // Fix 1: Properly watch URL params for category changes
+  useEffect(() => {
+    if (params.cuisine) {
+      setActiveCuisine(params.cuisine);
+    }
+  }, [params.cuisine]);
 
   const cuisines = useMemo(() => {
     const set = new Set<string>();
@@ -76,6 +83,7 @@ export default function SearchScreen() {
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
+        style={{ flexGrow: 0, flexShrink: 0 }} // Fix 2: Prevent ScrollView from growing vertically
       >
         <Chip
           label="All"
@@ -116,18 +124,25 @@ export default function SearchScreen() {
       </View>
 
       {loading && filtered.length === 0 ? (
-        <LoadingState />
+        <View style={{ flex: 1 }}>
+          <LoadingState />
+        </View>
       ) : error ? (
-        <ErrorState message={error} />
+        <View style={{ flex: 1 }}>
+          <ErrorState message={error} />
+        </View>
       ) : filtered.length === 0 ? (
-        <EmptyState
-          title="No restaurants found"
-          subtitle="Try a different search or filter."
-        />
+        <View style={{ flex: 1 }}>
+          <EmptyState
+            title="No restaurants found"
+            subtitle="Try a different search or filter."
+          />
+        </View>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.list}
+          style={{ flex: 1 }} // Fix 3: Force List to take up all remaining bottom space
         >
           {filtered.map((r) => (
             <RestaurantCard key={r.id} restaurant={r} />
@@ -211,6 +226,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     gap: spacing.sm,
+    alignItems: 'center', // Fix 4: Force items to stay centered and prevent cross-axis stretching
   },
   chip: {
     paddingHorizontal: spacing.md,

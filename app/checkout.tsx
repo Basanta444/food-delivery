@@ -19,7 +19,7 @@ export default function CheckoutScreen() {
   const { items, subtotal, clear, restaurantId, restaurantName } = useCart();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('123 Market Street, San Francisco');
+  const [address, setAddress] = useState('kathmandu, Nepal');
   const [notes, setNotes] = useState('');
   const [placing, setPlacing] = useState(false);
   const [placedId, setPlacedId] = useState<string | null>(null);
