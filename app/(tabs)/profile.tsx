@@ -10,17 +10,28 @@ import {
   Star,
   Ticket,
   LogOut,
+  Camera,
 } from 'lucide-react-native';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, Alert } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, Alert, ActivityIndicator } from 'react-native';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
-import { useAuth } from '@/lib/AuthContext'; // <-- ADDED
-import { supabase } from '@/lib/supabase'; // <-- ADDED
+import { useAuth } from '@/lib/AuthContext';
+import { supabase } from '@/lib/supabase';
+import { useState, useEffect } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user } = useAuth(); // <-- ADDED: Get current user
+  const { user } = useAuth();
+  
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
-  // <-- ADDED: Sign out function
+  useEffect(() => {
+    if (user?.user_metadata?.avatar_url) {
+      setAvatarUrl(user.user_metadata.avatar_url);
+    }
+  }, [user]);
+
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -28,10 +39,80 @@ export default function ProfileScreen() {
     }
   };
 
-  // Helper to format email into a nice name (e.g. john.doe@email.com -> John Doe)
+  const changeProfilePicture = async () => {
+    try {
+      console.log("Opening image picker..."); // <-- Added for debugging
+      
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1], 
+        quality: 0.5,   
+      });
+
+      console.log("Picker result:", result); // <-- Added for debugging
+
+      if (result.canceled) return;
+
+      const imageUri = result.assets[0].uri;
+      setUploading(true);
+
+      const ext = imageUri.substring(imageUri.lastIndexOf('.') + 1) || 'jpeg';
+      const fileName = `${user?.id}-${Date.now()}.${ext}`;
+      
+      const response = await fetch(imageUri);
+      const blob = await response.blob();
+
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, blob, {
+          contentType: `image/${ext}`,
+        });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { avatar_url: publicUrl }
+      });
+
+      if (updateError) throw updateError;
+
+      setAvatarUrl(publicUrl);
+      
+      // Note: Alert.alert sometimes doesn't show well on Web, using window.alert as fallback for web
+      if (typeof window !== 'undefined') {
+        window.alert('Profile picture updated successfully!');
+      } else {
+        Alert.alert('Success', 'Profile picture updated!');
+      }
+
+    } catch (error: any) {
+      console.error("Upload error:", error);
+      if (typeof window !== 'undefined') {
+        window.alert(`Error: ${error.message}`);
+      } else {
+        Alert.alert('Error updating picture', error.message);
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const displayName = user?.email 
     ? user.email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()) 
     : 'Foodie User';
+
+  const showComingSoon = (feature: string) => {
+    if (typeof window !== 'undefined') {
+      window.alert(`${feature} is coming soon!`);
+    } else {
+      Alert.alert('Coming Soon', `${feature} will be implemented next!`);
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -44,16 +125,26 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.profileCard}>
-          <View style={styles.avatarWrap}>
+          <Pressable onPress={changeProfilePicture} style={styles.avatarWrap} disabled={uploading}>
             <Image
               source={{
-                uri: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200',
+                uri: avatarUrl || 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=200',
               }}
-              style={styles.avatar}
+              style={[styles.avatar, uploading && { opacity: 0.5 }]}
             />
-          </View>
+            
+            {uploading ? (
+              <View style={styles.editBadge}>
+                 <ActivityIndicator size="small" color="#fff" />
+              </View>
+            ) : (
+              <View style={styles.editBadge}>
+                <Camera size={14} color="#fff" />
+              </View>
+            )}
+          </Pressable>
+
           <View style={styles.profileInfo}>
-            {/* <-- UPDATED: Dynamic Name and Email */}
             <Text style={styles.profileName}>{displayName}</Text>
             <Text style={styles.profileEmail}>{user?.email}</Text>
             
@@ -90,20 +181,20 @@ export default function ProfileScreen() {
         </View>
 
         <Section title="Account">
-          <Row icon={MapPin} label="Saved addresses" sub="123 Market Street, SF" onPress={() => {}} />
-          <Row icon={CreditCard} label="Payment methods" sub="Visa •••• 4242" onPress={() => {}} />
+          {/* <-- UPDATED: Changed Location to Kathmandu, Nepal and added alerts to clicks */}
+          <Row icon={MapPin} label="Saved addresses" sub="Kathmandu, Nepal" onPress={() => showComingSoon('Saved Addresses')} />
+          <Row icon={CreditCard} label="Payment methods" sub="Visa •••• 4242" onPress={() => showComingSoon('Payment Methods')} />
           <Row icon={Heart} label="Favorite restaurants" sub="12 places" onPress={() => router.push('/search')} />
         </Section>
 
         <Section title="Preferences">
-          <Row icon={Bell} label="Notifications" sub="Push & email alerts" onPress={() => {}} />
-          <Row icon={Star} label="Rate the app" sub="Tell us what you think" onPress={() => {}} />
-          <Row icon={Settings} label="App settings" sub="Theme, language" onPress={() => {}} />
+          <Row icon={Bell} label="Notifications" sub="Push & email alerts" onPress={() => showComingSoon('Notifications')} />
+          <Row icon={Star} label="Rate the app" sub="Tell us what you think" onPress={() => showComingSoon('App Rating')} />
+          <Row icon={Settings} label="App settings" sub="Theme, language" onPress={() => showComingSoon('Settings')} />
         </Section>
 
         <Section title="Support">
-          <Row icon={HelpCircle} label="Help center" sub="FAQs & contact us" onPress={() => {}} />
-          {/* <-- UPDATED: Connected handleSignOut to onPress */}
+          <Row icon={HelpCircle} label="Help center" sub="FAQs & contact us" onPress={() => showComingSoon('Help Center')} />
           <Row icon={LogOut} label="Sign out" sub="You can sign back in anytime" onPress={handleSignOut} danger />
         </Section>
 
@@ -154,7 +245,6 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  // ... your exact styles remain the same
   screen: { flex: 1, backgroundColor: colors.neutral[50] },
   header: { paddingHorizontal: spacing.md, paddingTop: spacing.lg + 28, paddingBottom: spacing.md, backgroundColor: colors.neutral[0], borderBottomColor: colors.neutral[100], borderBottomWidth: 1 },
   title: { ...typography.h1, color: colors.neutral[900], fontFamily: 'Sora-Bold' },
@@ -162,6 +252,7 @@ const styles = StyleSheet.create({
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.neutral[0], borderRadius: radius.xl, padding: spacing.md, borderWidth: 1, borderColor: colors.neutral[100], ...shadows.card },
   avatarWrap: { position: 'relative' },
   avatar: { width: 72, height: 72, borderRadius: 36, resizeMode: 'cover', backgroundColor: colors.neutral[100] },
+  editBadge: { position: 'absolute', bottom: 0, right: 0, backgroundColor: colors.primary[500], width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.neutral[0] },
   profileInfo: { flex: 1, gap: 2 },
   profileName: { ...typography.h2, color: colors.neutral[900], fontFamily: 'Sora-Bold' },
   profileEmail: { ...typography.bodySmall, color: colors.neutral[500], fontFamily: 'Inter-Regular' },

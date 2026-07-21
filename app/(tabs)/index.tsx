@@ -6,11 +6,24 @@ import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
 import { useCategories, useRestaurants } from '@/lib/hooks';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
+import { useAuth } from '@/lib/AuthContext'; // <-- ADDED: Import Auth
 
 export default function HomeScreen() {
   const router = useRouter();
   const { data: restaurants, loading: rLoading, error: rError } = useRestaurants();
   const { data: categories, loading: cLoading, error: cError } = useCategories();
+  
+  // <-- ADDED: Get current user
+  const { user } = useAuth(); 
+
+  // <-- ADDED: Helper to format email into a nice name (Same as profile)
+  const displayName = user?.email 
+    ? user.email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()) 
+    : 'Guest';
+
+  // <-- ADDED: Get dynamic greeting based on time of day
+  const hour = new Date().getHours();
+  const greetingTime = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 
   const featured = restaurants.filter((r) => r.is_featured);
   const popular = restaurants.filter((r) => r.is_popular);
@@ -26,7 +39,8 @@ export default function HomeScreen() {
             <MapPin size={18} color={colors.primary[600]} fill={colors.primary[600]} />
             <View style={styles.locationText}>
               <Text style={styles.locationLabel}>Deliver to</Text>
-              <Text style={styles.locationValue}>123 Market Street, SF</Text>
+              {/* <-- UPDATED: Changed Location to Nepal */}
+              <Text style={styles.locationValue}>Kathmandu, Nepal</Text> 
             </View>
           </View>
           <Pressable style={styles.bell} onPress={() => router.push('/orders')}>
@@ -35,7 +49,8 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.greeting}>
-          <Text style={styles.greetingHi}>Good evening, Alex 👋</Text>
+          {/* <-- UPDATED: Dynamic greeting and Name */}
+          <Text style={styles.greetingHi}>Good {greetingTime}, {displayName} 👋</Text>
           <Text style={styles.greetingSub}>Hungry? Let's get you fed.</Text>
         </View>
 
@@ -124,145 +139,34 @@ function Section({
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.neutral[50],
-  },
-  content: {
-    paddingHorizontal: spacing.md,
-  paddingTop: spacing.lg + 28,
-  paddingBottom: spacing.xxl,
-  gap: spacing.lg,
-  flexGrow: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  locationText: {
-    gap: 1,
-  },
-  locationLabel: {
-    ...typography.caption,
-    color: colors.neutral[400],
-    fontFamily: 'Inter-Regular',
-  },
-  locationValue: {
-    ...typography.label,
-    color: colors.neutral[900],
-    fontFamily: 'Inter-SemiBold',
-  },
-  bell: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.neutral[0],
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.card,
-  },
-  greeting: {
-    gap: 2,
-  },
-  greetingHi: {
-    ...typography.h1,
-    color: colors.neutral[900],
-    fontFamily: 'Sora-Bold',
-  },
-  greetingSub: {
-    ...typography.body,
-    color: colors.neutral[500],
-    fontFamily: 'Inter-Regular',
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.neutral[0],
-    paddingHorizontal: spacing.md,
-    height: 52,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.neutral[200],
-  },
-  searchPlaceholder: {
-    ...typography.body,
-    color: colors.neutral[400],
-    fontFamily: 'Inter-Regular',
-  },
-  section: {
-    gap: spacing.md,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    ...typography.h2,
-    color: colors.neutral[900],
-    fontFamily: 'Sora-Bold',
-  },
-  seeAllRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  seeAll: {
-    ...typography.label,
-    color: colors.primary[600],
-    fontFamily: 'Inter-SemiBold',
-  },
-  hScroll: {
-    gap: spacing.md,
-    paddingHorizontal: 0,
-    paddingEnd: spacing.md,
-  },
-  hCard: {
-    width: 280,
-  },
-  list: {
-    gap: spacing.md,
-  },
+  // ... Styles remain unchanged to keep your design exactly as it was
+  screen: { flex: 1, backgroundColor: colors.neutral[50] },
+  content: { paddingHorizontal: spacing.md, paddingTop: spacing.lg + 28, paddingBottom: spacing.xxl, gap: spacing.lg, flexGrow: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  locationText: { gap: 1 },
+  locationLabel: { ...typography.caption, color: colors.neutral[400], fontFamily: 'Inter-Regular' },
+  locationValue: { ...typography.label, color: colors.neutral[900], fontFamily: 'Inter-SemiBold' },
+  bell: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.neutral[0], alignItems: 'center', justifyContent: 'center', ...shadows.card },
+  greeting: { gap: 2 },
+  greetingHi: { ...typography.h1, color: colors.neutral[900], fontFamily: 'Sora-Bold' },
+  greetingSub: { ...typography.body, color: colors.neutral[500], fontFamily: 'Inter-Regular' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.neutral[0], paddingHorizontal: spacing.md, height: 52, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.neutral[200] },
+  searchPlaceholder: { ...typography.body, color: colors.neutral[400], fontFamily: 'Inter-Regular' },
+  section: { gap: spacing.md },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: { ...typography.h2, color: colors.neutral[900], fontFamily: 'Sora-Bold' },
+  seeAllRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  seeAll: { ...typography.label, color: colors.primary[600], fontFamily: 'Inter-SemiBold' },
+  hScroll: { gap: spacing.md, paddingHorizontal: 0, paddingEnd: spacing.md },
+  hCard: { width: 280 },
+  list: { gap: spacing.md },
   vCard: {},
-  categoryCard: {
-    alignItems: 'center',
-    width: 96,
-    gap: 6,
-  },
-  categoryImageWrap: {
-    width: 80,
-    height: 80,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.neutral[100],
-    ...shadows.card,
-  },
-  categoryImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  categoryName: {
-    ...typography.caption,
-    color: colors.neutral[800],
-    fontFamily: 'Inter-SemiBold',
-  },
-  categoryIcon: {
-    fontSize: 16,
-    marginTop: -2,
-  },
-  footer: {
-    height: spacing.xl,
-  },
-  pressed: {
-    opacity: 0.7,
-    transform: [{ scale: 0.98 }],
-  },
+  categoryCard: { alignItems: 'center', width: 96, gap: 6 },
+  categoryImageWrap: { width: 80, height: 80, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.neutral[100], ...shadows.card },
+  categoryImage: { width: '100%', height: '100%', resizeMode: 'cover' },
+  categoryName: { ...typography.caption, color: colors.neutral[800], fontFamily: 'Inter-SemiBold' },
+  categoryIcon: { fontSize: 16, marginTop: -2 },
+  footer: { height: spacing.xl },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
 });
