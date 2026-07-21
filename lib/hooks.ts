@@ -207,3 +207,61 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
   return order;
 }
+
+// ADD THIS TO THE BOTTOM OF lib/hooks.ts
+
+export function useFavoriteStatus(restaurantId: string | undefined, userId: string | undefined) {
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  useEffect(() => {
+    if (!restaurantId || !userId) return;
+    
+    // Check if it's already favorited
+    (async () => {
+      const { data } = await supabase
+        .from('favorites')
+        .select('id')
+        .eq('restaurant_id', restaurantId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      
+      setIsFavorite(!!data);
+    })();
+  }, [restaurantId, userId]);
+
+  const toggleFavorite = async () => {
+    if (!userId || !restaurantId) return;
+
+    // Optimistic UI update (feels instant to the user)
+    const newStatus = !isFavorite;
+    setIsFavorite(newStatus);
+
+    if (newStatus) {
+      await supabase.from('favorites').insert({ restaurant_id: restaurantId, user_id: userId });
+    } else {
+      await supabase.from('favorites').delete().eq('restaurant_id', restaurantId).eq('user_id', userId);
+    }
+  };
+
+  return { isFavorite, toggleFavorite };
+}
+
+export function useFavoritesCount(userId: string | undefined) {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    
+    // Fetch the total count of favorites for this user
+    (async () => {
+      const { count } = await supabase
+        .from('favorites')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', userId);
+
+      if (count !== null) setCount(count);
+    })();
+  }, [userId]);
+
+  return count;
+}

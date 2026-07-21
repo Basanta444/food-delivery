@@ -16,12 +16,14 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View, Alert, ActivityIn
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { useFavoritesCount } from '@/lib/hooks'; // <-- Added hook
 import { useState, useEffect } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const favoritesCount = useFavoritesCount(user?.id); // <-- Fetches dynamic favorite count
   
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -41,7 +43,7 @@ export default function ProfileScreen() {
 
   const changeProfilePicture = async () => {
     try {
-      console.log("Opening image picker..."); // <-- Added for debugging
+      console.log("Opening image picker...");
       
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -50,7 +52,7 @@ export default function ProfileScreen() {
         quality: 0.5,   
       });
 
-      console.log("Picker result:", result); // <-- Added for debugging
+      console.log("Picker result:", result);
 
       if (result.canceled) return;
 
@@ -83,7 +85,6 @@ export default function ProfileScreen() {
 
       setAvatarUrl(publicUrl);
       
-      // Note: Alert.alert sometimes doesn't show well on Web, using window.alert as fallback for web
       if (typeof window !== 'undefined') {
         window.alert('Profile picture updated successfully!');
       } else {
@@ -105,14 +106,6 @@ export default function ProfileScreen() {
   const displayName = user?.email 
     ? user.email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()) 
     : 'Foodie User';
-
-  const showComingSoon = (feature: string) => {
-    if (typeof window !== 'undefined') {
-      window.alert(`${feature} is coming soon!`);
-    } else {
-      Alert.alert('Coming Soon', `${feature} will be implemented next!`);
-    }
-  };
 
   return (
     <View style={styles.screen}>
@@ -155,7 +148,8 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.statDivider} />
               <View style={styles.stat}>
-                <Text style={styles.statValue}>0</Text>
+                {/* Dynamically displays favorited restaurants count */}
+                <Text style={styles.statValue}>{favoritesCount}</Text> 
                 <Text style={styles.statLabel}>Favorites</Text>
               </View>
               <View style={styles.statDivider} />
@@ -181,20 +175,19 @@ export default function ProfileScreen() {
         </View>
 
         <Section title="Account">
-          {/* <-- UPDATED: Changed Location to Kathmandu, Nepal and added alerts to clicks */}
-          <Row icon={MapPin} label="Saved addresses" sub="Kathmandu, Nepal" onPress={() => showComingSoon('Saved Addresses')} />
-          <Row icon={CreditCard} label="Payment methods" sub="Visa •••• 4242" onPress={() => showComingSoon('Payment Methods')} />
-          <Row icon={Heart} label="Favorite restaurants" sub="12 places" onPress={() => router.push('/search')} />
+          <Row icon={MapPin} label="Saved addresses" sub="Kathmandu, Nepal" onPress={() => router.push('/settings')} />
+          <Row icon={CreditCard} label="Payment methods" sub="Visa •••• 4242" onPress={() => router.push('/settings')} />
+          <Row icon={Heart} label="Favorite restaurants" sub={`${favoritesCount} saved`} onPress={() => router.push('/search')} />
         </Section>
 
         <Section title="Preferences">
-          <Row icon={Bell} label="Notifications" sub="Push & email alerts" onPress={() => showComingSoon('Notifications')} />
-          <Row icon={Star} label="Rate the app" sub="Tell us what you think" onPress={() => showComingSoon('App Rating')} />
-          <Row icon={Settings} label="App settings" sub="Theme, language" onPress={() => showComingSoon('Settings')} />
+          <Row icon={Bell} label="Notifications" sub="Push & email alerts" onPress={() => router.push('/settings')} />
+          <Row icon={Star} label="Rate the app" sub="Tell us what you think" onPress={() => router.push('/settings')} />
+          <Row icon={Settings} label="App settings" sub="Theme, language" onPress={() => router.push('/settings')} />
         </Section>
 
         <Section title="Support">
-          <Row icon={HelpCircle} label="Help center" sub="FAQs & contact us" onPress={() => showComingSoon('Help Center')} />
+          <Row icon={HelpCircle} label="Help center" sub="FAQs & contact us" onPress={() => router.push('/settings')} />
           <Row icon={LogOut} label="Sign out" sub="You can sign back in anytime" onPress={handleSignOut} danger />
         </Section>
 

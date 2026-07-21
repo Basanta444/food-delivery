@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { ArrowLeft, Clock, Heart, MapPin, Share, Truck } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Image,
   Pressable,
@@ -14,17 +14,22 @@ import { StarRating } from '@/components/StarRating';
 import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
 import { EmptyState } from '@/components/EmptyState';
-import { useMenuItems, useRestaurant } from '@/lib/hooks';
+import { useMenuItems, useRestaurant, useFavoriteStatus } from '@/lib/hooks';
+import { useAuth } from '@/lib/AuthContext';
 import { useCart } from '@/lib/cart/CartContext';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
 
 export default function RestaurantScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
+  
   const { data: restaurant, loading, error } = useRestaurant(id);
   const { data: menuItems, loading: menuLoading } = useMenuItems(id);
   const { count, subtotal } = useCart();
-  const [liked, setLiked] = useState(false);
+  
+  // Real database hook for favorites
+  const { isFavorite: liked, toggleFavorite: setLiked } = useFavoriteStatus(id, user?.id);
 
   const grouped = useMemo(() => {
     const map = new Map<string, typeof menuItems>();
@@ -81,7 +86,7 @@ export default function RestaurantScreen() {
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-                onPress={() => setLiked((v) => !v)}
+                onPress={() => setLiked()}
               >
                 <Heart
                   size={20}
@@ -122,7 +127,7 @@ export default function RestaurantScreen() {
           <View style={styles.locationCard}>
             <MapPin size={18} color={colors.primary[600]} fill={colors.primary[600]} />
             <Text style={styles.locationText} numberOfLines={1}>
-              123 Market Street, San Francisco
+              Kathmandu, Nepal
             </Text>
           </View>
 
