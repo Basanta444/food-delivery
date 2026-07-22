@@ -5,14 +5,30 @@ import { Link } from 'expo-router';
 import { colors, spacing, radius } from '@/lib/theme';
 
 export default function SignUp() {
+  const [fullName, setFullName] = useState(''); // <-- Added state for Full Name
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function signUpWithEmail() {
+    // Basic validation
+    if (!fullName.trim()) {
+      Alert.alert('Error', 'Please enter your full name.');
+      return;
+    }
+
     setLoading(true);
-    // Use Supabase's signUp function instead of signIn
-    const { error } = await supabase.auth.signUp({ email, password });
+    
+    // Pass full_name to Supabase user metadata
+    const { error } = await supabase.auth.signUp({ 
+      email, 
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+        }
+      }
+    });
     
     if (error) {
       Alert.alert('Error', error.message);
@@ -26,6 +42,15 @@ export default function SignUp() {
     <View style={styles.container}>
       <Text style={styles.title}>Create Account</Text>
       
+      {/* <-- Added Full Name Input --> */}
+      <TextInput
+        style={styles.input}
+        placeholder="Full Name (e.g. Basanta Khadka)"
+        value={fullName}
+        onChangeText={setFullName}
+        autoCapitalize="words"
+      />
+
       <TextInput
         style={styles.input}
         placeholder="Email"

@@ -16,10 +16,8 @@ export default function HomeScreen() {
   // Get current user
   const { user } = useAuth(); 
 
-  // <-- UPDATED: Just get the raw username from the email, no capitalization or spacing
-  const displayName = user?.email 
-    ? user.email.split('@')[0] 
-    : 'Guest';
+  // <-- UPDATED: Get the full name from user metadata, fallback to email prefix if not found
+  const displayName = user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Guest');
 
   // Get dynamic greeting based on time of day
   const hour = new Date().getHours();
