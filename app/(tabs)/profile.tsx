@@ -11,7 +11,7 @@ import {
   Ticket,
   LogOut,
   Camera,
-  UserIcon // <-- ADDED: Imported for the Guest screen
+  UserIcon
 } from 'lucide-react-native';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, Alert, ActivityIndicator } from 'react-native';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
@@ -99,13 +99,13 @@ export default function ProfileScreen() {
     }
   };
 
-  // <-- UPDATED: Just get the raw username from the email (basantakhadka84)
-  const displayName = user?.email 
-    ? user.email.split('@')[0]
-    : 'Foodie User';
+  const displayName = user?.user_metadata?.full_name || (user?.email ? user.email.split('@')[0] : 'Foodie User');
+
+  // <-- ADDED: Check if the logged in user is the admin
+  const isAdmin = user?.email === 'basantakhadka84@gmail.com';
 
   // ==========================================
-  // ADDED: GUEST VIEW (If not logged in)
+  // GUEST VIEW (If not logged in)
   // ==========================================
   if (!user) {
     return (
@@ -195,6 +195,18 @@ export default function ProfileScreen() {
           <ChevronRight size={18} color={colors.neutral[0]} />
         </View>
 
+        {/* <-- ADDED: Admin Section (Only visible to the admin email) --> */}
+        {isAdmin && (
+          <Section title="Admin Controls">
+            <Row 
+              icon={Settings} 
+              label="Admin Dashboard" 
+              sub="Manage orders and restaurants" 
+              onPress={() => router.push('/(admin)/dashboard')} 
+            />
+          </Section>
+        )}
+
         <Section title="Account">
           <Row icon={MapPin} label="Saved addresses" sub="Kathmandu, Nepal" onPress={() => router.push('/settings')} />
           <Row icon={CreditCard} label="Payment methods" sub="Visa •••• 4242" onPress={() => router.push('/settings')} />
@@ -264,7 +276,6 @@ const styles = StyleSheet.create({
   title: { ...typography.h1, color: colors.neutral[900], fontFamily: 'Sora-Bold' },
   content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xxl },
   
-  // <-- ADDED: Guest styles
   guestIconContainer: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.neutral[200], alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: spacing.lg },
   guestTitle: { ...typography.h2, fontFamily: 'Sora-Bold', color: colors.neutral[900], textAlign: 'center', marginBottom: spacing.sm },
   guestSub: { ...typography.body, fontFamily: 'Inter-Regular', color: colors.neutral[500], textAlign: 'center', marginBottom: spacing.xl, paddingHorizontal: spacing.md },
