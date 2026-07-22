@@ -10,6 +10,10 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mlsyipwmxvrurslsmjca.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_lIa8rk5nX9IaAGWR2E3UZg_UEmu-DGO"
+      },
       "android": {
         "buildType": "apk"
       }
