@@ -23,11 +23,9 @@ function InitialLayout() {
     // Check if the user is in the auth group (login/signup screens)
     const inAuthGroup = segments[0] === '(auth)';
 
-    if (!session && !inAuthGroup) {
-      // Not logged in -> Redirect to login
-      router.replace('/(auth)/login');
-    } else if (session && inAuthGroup) {
-      // Logged in but trying to access login page -> Redirect to tabs
+    // If the user IS logged in and tries to go to login/signup, redirect to tabs.
+    // Notice we REMOVED the rule that kicks guests out to the login screen!
+    if (session && inAuthGroup) {
       router.replace('/(tabs)');
     }
   }, [session, initialized, segments]);

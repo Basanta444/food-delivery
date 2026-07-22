@@ -13,13 +13,16 @@ import {
 import { useCart } from '@/lib/cart/CartContext';
 import { createOrder } from '@/lib/hooks';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
+import { useAuth } from '@/lib/AuthContext'; // <-- ADDED: Import Auth
 
 export default function CheckoutScreen() {
   const router = useRouter();
+  const { user } = useAuth(); // <-- ADDED: Get current user
+
   const { items, subtotal, clear, restaurantId, restaurantName } = useCart();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('kathmandu, Nepal');
+  const [address, setAddress] = useState('Kathmandu, Nepal');
   const [notes, setNotes] = useState('');
   const [placing, setPlacing] = useState(false);
   const [placedId, setPlacedId] = useState<string | null>(null);
@@ -61,6 +64,44 @@ export default function CheckoutScreen() {
       setPlacing(false);
     }
   };
+
+  // ==========================================
+  // ADDED: GUEST CHECKOUT BLOCKER
+  // ==========================================
+  if (!user) {
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={styles.header}>
+          <Pressable style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]} onPress={() => router.back()}>
+            <ArrowLeft size={20} color={colors.neutral[900]} />
+          </Pressable>
+          <Text style={styles.title}>Checkout</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl }}>
+          <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: colors.neutral[200], alignItems: 'center', justifyContent: 'center', marginBottom: spacing.lg }}>
+             <User size={48} color={colors.neutral[400]} />
+          </View>
+          <Text style={{ ...typography.h2, fontFamily: 'Sora-Bold', color: colors.neutral[900], textAlign: 'center', marginBottom: spacing.sm }}>
+            Almost there!
+          </Text>
+          <Text style={{ ...typography.body, fontFamily: 'Inter-Regular', color: colors.neutral[500], textAlign: 'center', marginBottom: spacing.xl }}>
+            Please sign in or create an account to complete your order.
+          </Text>
+          
+          <Pressable
+            style={({ pressed }) => [{ backgroundColor: colors.primary[500], paddingVertical: spacing.md, paddingHorizontal: spacing.xl, borderRadius: radius.lg, width: '100%', alignItems: 'center' }, pressed && styles.pressed]}
+            onPress={() => router.push('/(auth)/login')}
+          >
+            <Text style={{ ...typography.label, color: colors.neutral[0], fontFamily: 'Inter-SemiBold' }}>Sign In / Sign Up</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+  // ==========================================
 
   if (placedId) {
     return (
@@ -235,6 +276,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  // ... Styles remain unchanged to keep your design exactly as it was
   screen: {
     flex: 1,
     backgroundColor: colors.neutral[50],
