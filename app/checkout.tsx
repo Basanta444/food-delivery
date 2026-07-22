@@ -1,5 +1,8 @@
 import { useRouter, Stack } from 'expo-router';
-import { ArrowLeft, Check, CreditCard, MapPin, User, Phone, StickyNote } from 'lucide-react-native';
+import { 
+  ArrowLeft, Check, CreditCard, MapPin, User, 
+  Phone, StickyNote, Wallet, CheckCircle2, Circle 
+} from 'lucide-react-native';
 import { useState } from 'react';
 import {
   Alert,
@@ -13,17 +16,21 @@ import {
 import { useCart } from '@/lib/cart/CartContext';
 import { createOrder } from '@/lib/hooks';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
-import { useAuth } from '@/lib/AuthContext'; // <-- ADDED: Import Auth
+import { useAuth } from '@/lib/AuthContext'; 
 
 export default function CheckoutScreen() {
   const router = useRouter();
-  const { user } = useAuth(); // <-- ADDED: Get current user
+  const { user } = useAuth(); 
 
   const { items, subtotal, clear, restaurantId, restaurantName } = useCart();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('Kathmandu, Nepal');
   const [notes, setNotes] = useState('');
+  
+  // NEW: Payment method state
+  const [paymentMethod, setPaymentMethod] = useState<'esewa' | 'khalti' | 'card'>('esewa');
+  
   const [placing, setPlacing] = useState(false);
   const [placedId, setPlacedId] = useState<string | null>(null);
 
@@ -34,10 +41,26 @@ export default function CheckoutScreen() {
   const canPlace = name.trim().length > 0 && phone.trim().length > 0 && address.trim().length > 0 && items.length > 0;
 
   const placeOrder = async () => {
-    if (!canPlace || !restaurantId) return;
+    if (!canPlace || !restaurantId || !user) return; 
     setPlacing(true);
+    
     try {
+      // ==========================================
+      // MOCK TEST PAYMENT FLOW
+      // ==========================================
+      if (paymentMethod === 'esewa') {
+        // In the future: Redirect to eSewa Sandbox URL here
+        console.log('Initiating eSewa test payment...');
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate 2 second payment process
+      } else if (paymentMethod === 'khalti') {
+        // In the future: Initialize Khalti SDK or Redirect here
+        console.log('Initiating Khalti test payment...');
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate 2 second payment process
+      }
+      // ==========================================
+
       const order = await createOrder({
+        user_id: user.id, 
         restaurant_id: restaurantId,
         restaurant_name: restaurantName ?? '',
         subtotal,
@@ -65,9 +88,7 @@ export default function CheckoutScreen() {
     }
   };
 
-  // ==========================================
-  // ADDED: GUEST CHECKOUT BLOCKER
-  // ==========================================
+  // GUEST CHECKOUT BLOCKER
   if (!user) {
     return (
       <View style={styles.screen}>
@@ -101,7 +122,6 @@ export default function CheckoutScreen() {
       </View>
     );
   }
-  // ==========================================
 
   if (placedId) {
     return (
@@ -129,7 +149,7 @@ export default function CheckoutScreen() {
               style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
               onPress={() => {
                 router.dismiss();
-                router.push('/orders');
+                router.push('/(tabs)/orders'); 
               }}
             >
               <Text style={styles.secondaryBtnText}>Go to orders</Text>
@@ -203,21 +223,64 @@ export default function CheckoutScreen() {
           </View>
         </View>
 
+        {/* ==========================================
+            UPDATED PAYMENT SECTION 
+            ========================================== */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Payment</Text>
-          <View style={styles.paymentCard}>
+          
+          {/* eSewa Option */}
+          <Pressable 
+            style={[styles.paymentCard, paymentMethod === 'esewa' && styles.paymentCardSelected]}
+            onPress={() => setPaymentMethod('esewa')}
+          >
+            <View style={styles.paymentLeft}>
+              <View style={[styles.cardChip, { backgroundColor: '#e5f5e3' }]}>
+                <Wallet size={20} color="#60bb46" /> 
+              </View>
+              <View>
+                <Text style={styles.cardLabel}>eSewa Mobile Wallet</Text>
+                <Text style={styles.cardSub}>Pay instantly via eSewa</Text>
+              </View>
+            </View>
+            {paymentMethod === 'esewa' ? <CheckCircle2 size={24} color="#60bb46" /> : <Circle size={24} color={colors.neutral[300]} />}
+          </Pressable>
+
+          {/* Khalti Option */}
+          <Pressable 
+            style={[styles.paymentCard, paymentMethod === 'khalti' && styles.paymentCardSelected]}
+            onPress={() => setPaymentMethod('khalti')}
+          >
+            <View style={styles.paymentLeft}>
+              <View style={[styles.cardChip, { backgroundColor: '#f2e8f9' }]}>
+                <Wallet size={20} color="#5c2d91" /> 
+              </View>
+              <View>
+                <Text style={styles.cardLabel}>Khalti Wallet</Text>
+                <Text style={styles.cardSub}>Pay instantly via Khalti</Text>
+              </View>
+            </View>
+            {paymentMethod === 'khalti' ? <CheckCircle2 size={24} color="#5c2d91" /> : <Circle size={24} color={colors.neutral[300]} />}
+          </Pressable>
+
+          {/* Card Option */}
+          <Pressable 
+            style={[styles.paymentCard, paymentMethod === 'card' && styles.paymentCardSelected]}
+            onPress={() => setPaymentMethod('card')}
+          >
             <View style={styles.paymentLeft}>
               <View style={styles.cardChip}>
                 <CreditCard size={16} color={colors.neutral[700]} />
               </View>
               <View>
-                <Text style={styles.cardLabel}>Visa •••• 4242</Text>
-                <Text style={styles.cardSub}>Expires 09/27</Text>
+                <Text style={styles.cardLabel}>Credit/Debit Card</Text>
+                <Text style={styles.cardSub}>Visa •••• 4242</Text>
               </View>
             </View>
-            <Text style={styles.cardBadge}>Default</Text>
-          </View>
+            {paymentMethod === 'card' ? <CheckCircle2 size={24} color={colors.primary[600]} /> : <Circle size={24} color={colors.neutral[300]} />}
+          </Pressable>
         </View>
+        {/* ========================================== */}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Order summary</Text>
@@ -258,7 +321,7 @@ export default function CheckoutScreen() {
           disabled={!canPlace || placing}
         >
           <Text style={styles.placeBtnText}>
-            {placing ? 'Placing order…' : 'Place order'}
+            {placing ? 'Processing...' : 'Place order'}
           </Text>
         </Pressable>
       </View>
@@ -276,7 +339,6 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  // ... Styles remain unchanged to keep your design exactly as it was
   screen: {
     flex: 1,
     backgroundColor: colors.neutral[50],
@@ -356,6 +418,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.neutral[200],
+    marginBottom: spacing.xs, // Added slight margin between cards
+  },
+  paymentCardSelected: {
+    borderColor: colors.primary[500],
+    backgroundColor: colors.primary[50], // Light highlight when selected
   },
   paymentLeft: {
     flexDirection: 'row',
@@ -379,15 +446,6 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.neutral[500],
     fontFamily: 'Inter-Regular',
-  },
-  cardBadge: {
-    ...typography.caption,
-    color: colors.primary[600],
-    fontFamily: 'Inter-SemiBold',
-    backgroundColor: colors.primary[50],
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
   },
   summaryCard: {
     backgroundColor: colors.neutral[0],

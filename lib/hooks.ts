@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/AuthContext'; // <-- ADDED: Import Auth Context
 import type { Category, MenuItem, Order, OrderItem, Restaurant } from '@/lib/types';
 
 export function useRestaurants() {
@@ -103,20 +104,30 @@ export function useMenuItems(restaurantId: string | undefined) {
 }
 
 export function useOrders() {
+  const { user } = useAuth(); // <-- ADDED: Get the logged in user
   const [data, setData] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    // <-- ADDED: If there's no user, return empty instantly
+    if (!user) {
+      setData([]);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     const { data: rows, error: err } = await supabase
       .from('orders')
       .select('*')
+      .eq('user_id', user.id) // <-- ADDED: Only fetch orders for THIS user
       .order('created_at', { ascending: false });
+      
     if (err) setError(err.message);
     else setData((rows ?? []) as Order[]);
     setLoading(false);
-  }, []);
+  }, [user]); // <-- ADDED: user as a dependency
 
   useEffect(() => {
     refresh();
@@ -148,6 +159,7 @@ export function useOrderItems(orderId: string | undefined) {
 }
 
 export type CreateOrderInput = {
+  user_id: string; // <-- ADDED: Require user_id when creating an order
   restaurant_id: string;
   restaurant_name: string;
   subtotal: number;
@@ -171,6 +183,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const { data: orderRow, error: orderErr } = await supabase
     .from('orders')
     .insert({
+      user_id: input.user_id, // <-- ADDED: Insert the user ID into the database
       restaurant_id: input.restaurant_id,
       restaurant_name: input.restaurant_name,
       status: 'pending',
@@ -208,15 +221,12 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
   return order;
 }
 
-// ADD THIS TO THE BOTTOM OF lib/hooks.ts
-
 export function useFavoriteStatus(restaurantId: string | undefined, userId: string | undefined) {
   const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
     if (!restaurantId || !userId) return;
     
-    // Check if it's already favorited
     (async () => {
       const { data } = await supabase
         .from('favorites')
@@ -232,7 +242,6 @@ export function useFavoriteStatus(restaurantId: string | undefined, userId: stri
   const toggleFavorite = async () => {
     if (!userId || !restaurantId) return;
 
-    // Optimistic UI update (feels instant to the user)
     const newStatus = !isFavorite;
     setIsFavorite(newStatus);
 
@@ -252,7 +261,6 @@ export function useFavoritesCount(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return;
     
-    // Fetch the total count of favorites for this user
     (async () => {
       const { count } = await supabase
         .from('favorites')
