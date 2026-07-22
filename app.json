@@ -10,12 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fooddelivery",
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "bundleIdentifier": "com.fooddelivery"
     },
     "android": {
-      "package": "com.fooddelivery",
-      "googleServicesFile": "./google-services.json"
+      "package": "com.fooddelivery"
     },
     "web": {
       "bundler": "metro",
