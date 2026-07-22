@@ -11,19 +11,20 @@ import {
   Ticket,
   LogOut,
   Camera,
+  UserIcon // <-- ADDED: Imported for the Guest screen
 } from 'lucide-react-native';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, Alert, ActivityIndicator } from 'react-native';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { useFavoritesCount } from '@/lib/hooks'; // <-- Added hook
+import { useFavoritesCount } from '@/lib/hooks'; 
 import { useState, useEffect } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const favoritesCount = useFavoritesCount(user?.id); // <-- Fetches dynamic favorite count
+  const favoritesCount = useFavoritesCount(user?.id); 
   
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -43,16 +44,12 @@ export default function ProfileScreen() {
 
   const changeProfilePicture = async () => {
     try {
-      console.log("Opening image picker...");
-      
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1], 
         quality: 0.5,   
       });
-
-      console.log("Picker result:", result);
 
       if (result.canceled) return;
 
@@ -92,7 +89,6 @@ export default function ProfileScreen() {
       }
 
     } catch (error: any) {
-      console.error("Upload error:", error);
       if (typeof window !== 'undefined') {
         window.alert(`Error: ${error.message}`);
       } else {
@@ -103,9 +99,35 @@ export default function ProfileScreen() {
     }
   };
 
+  // <-- UPDATED: Just get the raw username from the email (basantakhadka84)
   const displayName = user?.email 
-    ? user.email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()) 
+    ? user.email.split('@')[0]
     : 'Foodie User';
+
+  // ==========================================
+  // ADDED: GUEST VIEW (If not logged in)
+  // ==========================================
+  if (!user) {
+    return (
+      <View style={[styles.screen, { justifyContent: 'center', padding: spacing.xl }]}>
+        <View style={styles.guestIconContainer}>
+          <UserIcon size={48} color={colors.neutral[400]} />
+        </View>
+        <Text style={styles.guestTitle}>Welcome to Food Delivery!</Text>
+        <Text style={styles.guestSub}>
+          Sign in or create an account to manage your profile, view saved addresses, and track orders.
+        </Text>
+        
+        <Pressable
+          style={({ pressed }) => [styles.guestButton, pressed && styles.pressed]}
+          onPress={() => router.push('/(auth)/login')}
+        >
+          <Text style={styles.guestButtonText}>Sign In / Sign Up</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  // ==========================================
 
   return (
     <View style={styles.screen}>
@@ -148,7 +170,6 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.statDivider} />
               <View style={styles.stat}>
-                {/* Dynamically displays favorited restaurants count */}
                 <Text style={styles.statValue}>{favoritesCount}</Text> 
                 <Text style={styles.statLabel}>Favorites</Text>
               </View>
@@ -242,6 +263,14 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.md, paddingTop: spacing.lg + 28, paddingBottom: spacing.md, backgroundColor: colors.neutral[0], borderBottomColor: colors.neutral[100], borderBottomWidth: 1 },
   title: { ...typography.h1, color: colors.neutral[900], fontFamily: 'Sora-Bold' },
   content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xxl },
+  
+  // <-- ADDED: Guest styles
+  guestIconContainer: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.neutral[200], alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: spacing.lg },
+  guestTitle: { ...typography.h2, fontFamily: 'Sora-Bold', color: colors.neutral[900], textAlign: 'center', marginBottom: spacing.sm },
+  guestSub: { ...typography.body, fontFamily: 'Inter-Regular', color: colors.neutral[500], textAlign: 'center', marginBottom: spacing.xl, paddingHorizontal: spacing.md },
+  guestButton: { backgroundColor: colors.primary[500], paddingVertical: spacing.md, borderRadius: radius.lg, alignItems: 'center', marginHorizontal: spacing.xl },
+  guestButtonText: { ...typography.label, color: colors.neutral[0], fontFamily: 'Inter-SemiBold' },
+
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.neutral[0], borderRadius: radius.xl, padding: spacing.md, borderWidth: 1, borderColor: colors.neutral[100], ...shadows.card },
   avatarWrap: { position: 'relative' },
   avatar: { width: 72, height: 72, borderRadius: 36, resizeMode: 'cover', backgroundColor: colors.neutral[100] },

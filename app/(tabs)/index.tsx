@@ -6,22 +6,22 @@ import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
 import { useCategories, useRestaurants } from '@/lib/hooks';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
-import { useAuth } from '@/lib/AuthContext'; // <-- ADDED: Import Auth
+import { useAuth } from '@/lib/AuthContext'; 
 
 export default function HomeScreen() {
   const router = useRouter();
   const { data: restaurants, loading: rLoading, error: rError } = useRestaurants();
   const { data: categories, loading: cLoading, error: cError } = useCategories();
   
-  // <-- ADDED: Get current user
+  // Get current user
   const { user } = useAuth(); 
 
-  // <-- ADDED: Helper to format email into a nice name (Same as profile)
+  // <-- UPDATED: Just get the raw username from the email, no capitalization or spacing
   const displayName = user?.email 
-    ? user.email.split('@')[0].replace('.', ' ').replace(/\b\w/g, l => l.toUpperCase()) 
+    ? user.email.split('@')[0] 
     : 'Guest';
 
-  // <-- ADDED: Get dynamic greeting based on time of day
+  // Get dynamic greeting based on time of day
   const hour = new Date().getHours();
   const greetingTime = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 
@@ -39,7 +39,6 @@ export default function HomeScreen() {
             <MapPin size={18} color={colors.primary[600]} fill={colors.primary[600]} />
             <View style={styles.locationText}>
               <Text style={styles.locationLabel}>Deliver to</Text>
-              {/* <-- UPDATED: Changed Location to Nepal */}
               <Text style={styles.locationValue}>Kathmandu, Nepal</Text> 
             </View>
           </View>
@@ -49,7 +48,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.greeting}>
-          {/* <-- UPDATED: Dynamic greeting and Name */}
+          {/* Dynamic greeting and Name */}
           <Text style={styles.greetingHi}>Good {greetingTime}, {displayName} 👋</Text>
           <Text style={styles.greetingSub}>Hungry? Let's get you fed.</Text>
         </View>
@@ -139,7 +138,6 @@ function Section({
 }
 
 const styles = StyleSheet.create({
-  // ... Styles remain unchanged to keep your design exactly as it was
   screen: { flex: 1, backgroundColor: colors.neutral[50] },
   content: { paddingHorizontal: spacing.md, paddingTop: spacing.lg + 28, paddingBottom: spacing.xxl, gap: spacing.lg, flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
