@@ -5,11 +5,13 @@ import { EmptyState } from '@/components/EmptyState';
 import { LoadingState } from '@/components/LoadingState';
 import { ErrorState } from '@/components/ErrorState';
 import { useOrders } from '@/lib/hooks';
+import { useAuth } from '@/lib/AuthContext'; // <-- 1. Import useAuth
 import { STATUS_COLOR, STATUS_LABEL } from '@/lib/status';
 import { colors, radius, shadows, spacing, typography } from '@/lib/theme';
 
 export default function OrdersScreen() {
   const router = useRouter();
+  const { user } = useAuth(); // <-- 2. Get the current user
   const { data: orders, loading, error } = useOrders();
 
   return (
@@ -18,7 +20,14 @@ export default function OrdersScreen() {
         <Text style={styles.title}>Your Orders</Text>
       </View>
 
-      {loading && orders.length === 0 ? (
+      {/* 3. Check if the user is a Guest (not logged in) */}
+      {!user ? (
+        <EmptyState
+          icon={<Receipt size={36} color={colors.neutral[400]} />}
+          title="Log in to view orders"
+          subtitle="You need an account to track and view past orders."
+        />
+      ) : loading && orders.length === 0 ? (
         <LoadingState />
       ) : error ? (
         <ErrorState message={error} />
