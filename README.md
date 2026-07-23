@@ -1,4 +1,4 @@
-# 🍔 Food Delivery — On-Demand Food Ordering App
+# 🍔 Food Delivery
 
 ![React Native](https://img.shields.io/badge/REACT_NATIVE-Expo-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TYPESCRIPT-5.x-3178C6?logo=typescript&logoColor=white)
